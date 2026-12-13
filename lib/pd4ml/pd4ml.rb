@@ -199,7 +199,7 @@ module Pd4ml
     # Writes the PDF: to `target` (a path or an IO), or returned as a binary String. spec: a
     # PdfSpec (PdfSpec::PDFA_2B), one of its keywords ('pdf/a-2b', see PdfSpec.list_keywords),
     # or 'PDF'/'PDFA'/'PDFUA'; for print exchange PdfSpec::PDFX_4, PDFX_3, PDFX_1A, 'pdf/x-4' or
-    # 'PDFX'/'PDFX3'/'PDFX1A' (PD4ML 4.3.0 or newer, UA edition).
+    # 'PDFX'/'PDFX3'/'PDFX1A' (PD4ML 4.2.1 or newer, UA edition).
     def write_pdf(target = nil, spec: nil)
       s = Pd4ml.pdf_spec(spec)
       outs = []

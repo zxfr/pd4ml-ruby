@@ -73,7 +73,7 @@ needed):
   of a Chrome, Chromium or Edge on the machine; `pd.engine_available?(:chrome)` tells whether it
   can. It needs the driver jar `pd4ml-chrome-<version>.jar` from the PD4ML download on the
   classpath. [Guide](docs/guide.md#523-the-chrome-layout-engine).
-- **PDF/X** for commercial printing (PD4ML 4.3.0; UA edition):
+- **PDF/X** for commercial printing (PD4ML 4.2.1; UA edition):
   `pd.write_pdf('print.pdf', spec: Pd4ml::PdfSpec::PDFX_4)`, also `PDFX_3` and `PDFX_1A`.
   [Guide](docs/guide.md#58-pdfa-and-pdfua).
 

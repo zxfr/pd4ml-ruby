@@ -96,7 +96,7 @@ module Pd4ml
       end
     end
 
-    # Whether the PD4ML build writes PDF/X (PdfSpec::PDFX_4, PDFX_3, PDFX_1A; from PD4ML 4.3.0).
+    # Whether the PD4ML build writes PDF/X (PdfSpec::PDFX_4, PDFX_3, PDFX_1A; from PD4ML 4.2.1).
     def pdfx?
       PdfSpec.respond_to?(:PDFX_4)
     end
@@ -110,7 +110,7 @@ module Pd4ml
       return spec unless spec.is_a?(String) || spec.is_a?(Symbol)
 
       s = spec.to_s
-      raise needs('PDF/X output', '4.3.0') if s.match?(%r{\Apdf/?x}i) && !pdfx?
+      raise needs('PDF/X output', '4.2.1') if s.match?(%r{\Apdf/?x}i) && !pdfx?
       return s.downcase if FORMATS.include?(s.upcase)
 
       keywords = PdfSpec.list_keywords.to_s.scan(/'([^']+)'/).flatten

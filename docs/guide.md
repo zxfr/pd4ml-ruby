@@ -522,7 +522,7 @@ status = pd.get_last_render_info(Pd4ml::Constants::PD4ML_PDFA_STATUS)      # aft
 
 Details: [PDF/A, PDF/UA and e-invoicing](https://pd4ml.com/docs/#11.2-pdfa-pdfua-and-e-invoicing-formats).
 
-**PDF/X** for commercial printing (PD4ML 4.3.0 or newer, v42 engine): PDF/X-4, PDF/X-3:2003 and
+**PDF/X** for commercial printing (PD4ML 4.2.1 or newer, v42 engine): PDF/X-4, PDF/X-3:2003 and
 PDF/X-1a:2003, with the ICC profile of the printing condition as the output intent, bleed and
 printer marks:
 
@@ -1034,7 +1034,7 @@ See [PD4ML Chrome layout engine](https://pd4ml.com/docs/integrations/pd4ml-chrom
 | Squares instead of characters | The fonts lack those glyphs. Provide fonts with `use_ttf` ([fonts](https://pd4ml.com/docs/#9.-fonts-bookmarks-and-hyperlinks)). |
 | `NoClassDefFoundError: org/bouncycastle/...` with `set_permissions` | The Bouncy Castle jars are missing. Install without `--no-bouncycastle`, or add them to the classpath. |
 | `NoClassDefFoundError: com/sun/media/jai/...` with `render_as_images` / `render_png` | PD4ML 4.1.1 and earlier need the Java Advanced Imaging jars for page images. Use a newer PD4ML build, or add `jai-core` and `jai-codec` 1.1.3 (from the JBoss Maven repository) to the classpath. |
-| `... needs PD4ML 4.2.1 or newer (this is ...)` | The feature is newer than the PD4ML build in use: JavaScript and the Chrome layout engine need 4.2.1, PDF/X 4.3.0. Run `pd4ml install`, or provide a newer build ([2.3](#23-other-ways-to-provide-pd4ml)). |
+| `... needs PD4ML 4.2.1 or newer (this is ...)` | The feature is newer than the PD4ML build in use: JavaScript, the Chrome layout engine and PDF/X need 4.2.1. Run `pd4ml install`, or provide a newer build ([2.3](#23-other-ways-to-provide-pd4ml)). |
 | `javascript_messages` says "the scripts of the document did not run" | The Rhino jar is not on the classpath (run `pd4ml install --rhino`), an older Rhino comes before it, or the license is an STD or PRO one ([5.22](#522-javascript-in-documents)). |
 | `IllegalStateException: LayoutEngine.chrome needs the browser driver add-on` / "found no Chrome, Chromium or Edge" | The driver jar is not on the classpath, or there is no browser ([5.23](#523-the-chrome-layout-engine)). |
 | Warning "has no v42 layout engine" | The PD4ML build predates 4.2, so the conversion uses its own engine. Use a 4.2 build for v42. |
