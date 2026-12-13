@@ -1,6 +1,6 @@
 # pd4ml — PD4ML for Ruby
 
-HTML and CSS to **PDF**, **PDF/A**, **PDF/UA**, **ZUGFeRD/Factur-X**, **DOCX**, **RTF**, **Markdown** and
+HTML and CSS to **PDF**, **PDF/A**, **PDF/UA**, **PDF/X**, **ZUGFeRD/Factur-X**, **DOCX**, **RTF**, **Markdown** and
 **images** from Ruby, with the complete public [PD4ML](https://pd4ml.com) API. The v42 layout
 engine is the default.
 
@@ -36,10 +36,9 @@ against its SHA-1 checksum. The download happens with `pd4ml install`, or on fir
 (`%LOCALAPPDATA%\pd4ml-ruby`, `~/.cache/pd4ml-ruby`, or `PD4ML_HOME`).
 
 The gem's PD4ML 4.2 API (`read_eml`/`read_mht`, `add_allowed_resource_location`, XMP
-`add_metadata`, the DOM API) needs PD4ML 4.2. Until PD4ML 4.2.0 is released, the default is
-therefore the most recent 4.2.x development snapshot (4.2.0-SNAPSHOT). Once 4.2.0 is out, new
-installs take it, and `pd4ml install` updates existing ones. `pd4ml install 4.1.2` installs the
-current 4.1 release instead (the rest of the API works with it). See [Install PD4ML](docs/guide.md#22-install-pd4ml).
+`add_metadata`, the DOM API) needs PD4ML 4.2, so the default is the most
+recent release from 4.2.0 on. `pd4ml install 4.1.2` installs the
+4.1 release instead (the rest of the API works with it). See [Install PD4ML](docs/guide.md#22-install-pd4ml).
 
 To use a PD4ML jar of your own, set `PD4ML_CLASSPATH`, set `PD4ML_CLASSPATH_FILE`, or call
 `Pd4ml.configure(classpath: [...])`.
@@ -63,13 +62,34 @@ and gives access to the parsed document before it is written (`get_document`, `l
 API of the DMS and UA editions, whose lists come back as Ruby Arrays). See the
 [guide](docs/guide.md#516-e-mail-messages-and-saved-web-pages).
 
+Newer PD4ML builds add, and the gem follows (with an older build, the error names the version
+needed):
+
+- **JavaScript** (PD4ML 4.2.1; DMS and UA editions): `pd.enable_javascript` runs the scripts of
+  the document before it is laid out, `pd.javascript_messages` returns what they logged. It needs
+  Mozilla Rhino on the classpath: `pd4ml install --rhino` downloads it (`org.mozilla:rhino`
+  1.7.15 from Maven Central) with PD4ML. [Guide](docs/guide.md#522-javascript-in-documents).
+- **The Chrome layout engine** (PD4ML 4.2.1): `Pd4ml::PD4ML.new(engine: :chrome)` takes the layout
+  of a Chrome, Chromium or Edge on the machine; `pd.engine_available?(:chrome)` tells whether it
+  can. It needs the driver jar `pd4ml-chrome-<version>.jar` from the PD4ML download on the
+  classpath. [Guide](docs/guide.md#523-the-chrome-layout-engine).
+- **PDF/X** for commercial printing (PD4ML 4.3.0; UA edition):
+  `pd.write_pdf('print.pdf', spec: Pd4ml::PdfSpec::PDFX_4)`, also `PDFX_3` and `PDFX_1A`.
+  [Guide](docs/guide.md#58-pdfa-and-pdfua).
+
+`pd4ml install` does not download the Chrome driver jar: add it (or a Rhino jar of your own, 1.7.14
+or later) with `Pd4ml.configure(classpath: [...])` or `PD4ML_CLASSPATH`, see
+[Add-on jars](docs/guide.md#23-other-ways-to-provide-pd4ml).
+
 ## Command line
 
 ```
-pd4ml install [VERSION] [--snapshots]   download PD4ML (default: 4.2, see above) or update it
+pd4ml install [VERSION] [--snapshots] [--rhino]
+                                        download PD4ML (default: 4.2, see above) or update it;
+                                        --rhino: with Mozilla Rhino, for JavaScript
 pd4ml list                              versions in the repository
 pd4ml version                           the PD4ML version in use
-pd4ml convert in.html out.pdf [--page-size A4 --landscape --spec pdf/a-2b ...]
+pd4ml convert in.html out.pdf [--page-size A4 --landscape --spec pdf/a-2b --javascript ...]
 pd4ml serve [--port 8723]               a shared bridge server
 ```
 

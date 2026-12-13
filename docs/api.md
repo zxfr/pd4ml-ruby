@@ -93,6 +93,7 @@ get_last_render_info(key: String) -> Object   # getLastRenderInfo
 output_range(description: String) -> nil   # outputRange
 add_metadata(key: String, value: String, hide: true/false) -> nil   # addMetadata
 add_metadata(namespace_uri: String, prefix: String, key: String, value: String) -> nil   # addMetadata
+Pd4ml::PD4ML.shutdown_browser_engine() -> nil   # shutdownBrowserEngine
 apply_kerning(enable: true/false) -> nil   # applyKerning
 enable_ligatures(enable: true/false) -> nil   # enableLigatures
 get_cache() -> Object   # getCache
@@ -160,9 +161,28 @@ async_resource_loader(thread_pool_size: Integer) -> nil   # asyncResourceLoader
 | `Pd4ml::Constants::PD4ML_DISABLE_WOFF` | String | static read-only |
 | `Pd4ml::Constants::PD4ML_DISABLE_WOFF2` | String | static read-only |
 | `Pd4ml::Constants::PD4ML_PDF_BROTLI` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PDFX_OUTPUT_PROFILE` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PDFX_OUTPUT_CONDITION` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PDFX_CMYK_PROFILE` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PDFX_RGB_PROFILE` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PDFX_GRAY_PROFILE` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PDFX_BLACK` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PAGE_BLEED` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_PAGE_MARKS` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_JAVASCRIPT` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_CHROME_EXECUTABLE` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_CHROME_OFFLINE` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_CHROME_MAX_MEMORY` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_CHROME_TIMEOUT` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_CHROME_DEVICE_SCALE` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_CHROME_CANVAS` | String | static read-only |
+| `Pd4ml::Constants::PD4ML_CHROME_SANDBOX` | String | static read-only |
 | `Pd4ml::Constants::PDF` | String | static read-only |
 | `Pd4ml::Constants::PDFA` | String | static read-only |
 | `Pd4ml::Constants::PDFUA` | String | static read-only |
+| `Pd4ml::Constants::PDFX` | String | static read-only |
+| `Pd4ml::Constants::PDFX3` | String | static read-only |
+| `Pd4ml::Constants::PDFX1A` | String | static read-only |
 | `Pd4ml::Constants::DOCX` | String | static read-only |
 | `Pd4ml::Constants::MARKDOWN` | String | static read-only |
 | `Pd4ml::Constants::PD4ML_DOCX_EMBED_FONTS` | String | static read-only |
@@ -197,6 +217,7 @@ Pd4ml::Constants.new()
 |---|---|---|
 | `Pd4ml::LayoutEngine.v40` | LayoutEngine | static read-only |
 | `Pd4ml::LayoutEngine.v42` | LayoutEngine | static read-only |
+| `Pd4ml::LayoutEngine.chrome` | LayoutEngine | static read-only |
 
 ```ruby
 Pd4ml::LayoutEngine.values() -> Array<LayoutEngine>   # values
@@ -356,6 +377,9 @@ Pd4ml::Units.value_of(name: String) -> Units   # valueOf
 | `Pd4ml::PdfSpec::PDFA_4E` | PdfSpec | static read-only |
 | `Pd4ml::PdfSpec::PDFUA_1` | PdfSpec | static read-only |
 | `Pd4ml::PdfSpec::PDFUA_2` | PdfSpec | static read-only |
+| `Pd4ml::PdfSpec::PDFX_4` | PdfSpec | static read-only |
+| `Pd4ml::PdfSpec::PDFX_3` | PdfSpec | static read-only |
+| `Pd4ml::PdfSpec::PDFX_1A` | PdfSpec | static read-only |
 | `Pd4ml::PdfSpec::ZUGFeRD` | PdfSpec | static read-only |
 | `Pd4ml::PdfSpec::ZUGFeRD_a` | PdfSpec | static read-only |
 | `Pd4ml::PdfSpec::FacturX` | PdfSpec | static read-only |
@@ -392,6 +416,13 @@ pdfa234?() -> true/false   # isPdfa234
 pdfua?() -> true/false   # isPdfua
 pdfua1?() -> true/false   # isPdfua1
 pdfua2?() -> true/false   # isPdfua2
+pdfx?() -> true/false   # isPdfx
+pdfx1a?() -> true/false   # isPdfx1a
+pdfx_flat?() -> true/false   # isPdfxFlat
+pdfx3?() -> true/false   # isPdfx3
+flat?() -> true/false   # isFlat
+pdfx4?() -> true/false   # isPdfx4
+allows_annotations() -> true/false   # allowsAnnotations
 allows_transparency() -> true/false   # allowsTransparency
 allows_attachments() -> true/false   # allowsAttachments
 allows_doc_level_attachments() -> true/false   # allowsDocLevelAttachments

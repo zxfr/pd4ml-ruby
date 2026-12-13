@@ -10,7 +10,7 @@ require_relative 'pd4ml/java'
 require_relative 'pd4ml/installer'
 require_relative 'pd4ml/pd4ml'
 
-# PD4ML for Ruby: HTML and CSS to PDF, PDF/A, PDF/UA, DOCX, RTF and images, with the full public
+# PD4ML for Ruby: HTML and CSS to PDF, PDF/A, PDF/UA, PDF/X, DOCX, RTF, Markdown and images, with the full public
 # PD4ML API (Java package com.pd4ml). PD4ML runs in a Java bridge process started on first use.
 #
 #   require 'pd4ml'
@@ -48,7 +48,7 @@ module Pd4ml
     LayoutBox = Java.type('com.pd4ml.dom.LayoutBox')
   end
 
-  FORMATS = %w[PDF PDFA PDFUA].freeze
+  FORMATS = %w[PDF PDFA PDFUA PDFX PDFX3 PDFX1A].freeze
 
   class << self
     # The PD4ML (Java) version.
@@ -96,14 +96,22 @@ module Pd4ml
       end
     end
 
-    # The PdfSpec for one of its keywords ('pdf/a-3b', case-insensitive); a PdfSpec, nil and the
-    # format names 'PDF', 'PDFA', 'PDFUA' as they are. Raises ArgumentError for an unknown
-    # keyword (PdfSpec.getInstance alone falls back to PDF 1.7 for it).
+    # Whether the PD4ML build writes PDF/X (PdfSpec::PDFX_4, PDFX_3, PDFX_1A; from PD4ML 4.3.0).
+    def pdfx?
+      PdfSpec.respond_to?(:PDFX_4)
+    end
+
+    # The PdfSpec for one of its keywords ('pdf/a-3b', 'pdf/x-4', case-insensitive); a PdfSpec and
+    # nil as they are; the format names 'PDF', 'PDFA', 'PDFUA', 'PDFX', 'PDFX3', 'PDFX1A' as PD4ML
+    # takes them ('pdfx'). Raises ArgumentError for an unknown keyword (PdfSpec.getInstance alone
+    # falls back to PDF 1.7 for it), and for PDF/X with a PD4ML build that has none an error that
+    # names the version needed.
     def pdf_spec(spec)
       return spec unless spec.is_a?(String) || spec.is_a?(Symbol)
 
       s = spec.to_s
-      return s if FORMATS.include?(s.upcase)
+      raise needs('PDF/X output', '4.3.0') if s.match?(%r{\Apdf/?x}i) && !pdfx?
+      return s.downcase if FORMATS.include?(s.upcase)
 
       keywords = PdfSpec.list_keywords.to_s.scan(/'([^']+)'/).flatten
       raise ArgumentError, "unknown PDF spec '#{s}'; one of: #{keywords.join(', ')}" unless keywords.any? { |k| k.casecmp?(s) }
@@ -150,6 +158,12 @@ module Pd4ml
       outs = []
       Bridge.get.call_static('com.pd4ml.PdfDocument', 'mergePDFs', [pdf_bytes(first), pdf_bytes(second), Output.new(0)], outs)
       deliver(outs[0] || ''.b, target)
+    end
+
+    # internal: the error for a feature the PD4ML build in use is too old for
+    def needs(feature, version)
+      RuntimeError.new("#{feature} needs PD4ML #{version} or newer (this is #{self.version}): " \
+                       "run 'pd4ml install' to update")
     end
 
     # internal: writes data to a path or IO, or returns it for a nil target

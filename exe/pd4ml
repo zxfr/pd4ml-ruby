@@ -7,21 +7,25 @@ require_relative '../lib/pd4ml'
 
 MINIMUM = Pd4ml::Installer::MINIMUM_VERSION
 LINE = MINIMUM.split('.')[0, 2].join('.')
+RHINO = Pd4ml::Installer::RHINO_VERSION
 USAGE = <<~TEXT
   usage: pd4ml <command> [options]
 
     install [VERSION] [--snapshots] [--jakarta] [--home DIR] [--force] [--no-bouncycastle]
+            [--rhino | --no-rhino]
                         download a PD4ML build, or update to it. Default: the most recent
                         release from #{MINIMUM} on; until #{MINIMUM} is out, the most recent #{LINE}.x
                         snapshot (the gem's #{LINE} API needs PD4ML #{LINE}). --snapshots: the most
-                        recent 4.* build. VERSION: an exact one, e.g. 4.1.2
+                        recent 4.* build. VERSION: an exact one, e.g. 4.1.2. --rhino: also
+                        Mozilla Rhino #{RHINO}, for JavaScript in documents; later installs
+                        keep it, --no-rhino leaves it out
     list [--snapshots] [--jakarta]
                         the versions in the PD4ML repository (* the installed one)
     version             the PD4ML version the gem runs (downloads it on first use)
     serve [--port N]    run a bridge server (default port 8723) for PD4ML_BRIDGE=tcp://127.0.0.1:N
     convert INPUT OUTPUT [--format pdf|docx|rtf|md|png] [--page-size A4] [--landscape]
-            [--margins 10,10,10,10] [--width PX] [--engine v42|v40] [--spec pdf/a-2b]
-            [--footer HTML] [--bookmarks]
+            [--margins 10,10,10,10] [--width PX] [--engine v42|v40|chrome] [--spec pdf/a-2b]
+            [--javascript] [--footer HTML] [--bookmarks]
                         convert a file or URL; the format follows OUTPUT's extension by default
 
     PD4ML_CLASSPATH / PD4ML_CLASSPATH_FILE / PD4ML_HOME / PD4ML_JAVA choose the build and Java.
@@ -44,6 +48,7 @@ def convert(args)
     o.on('--width PX', Integer) { |v| h[:width] = v }
     o.on('--engine E') { |v| h[:engine] = v }
     o.on('--spec S') { |v| h[:spec] = v }
+    o.on('--javascript') { h[:javascript] = true }
     o.on('--footer HTML') { |v| h[:footer] = v }
     o.on('--bookmarks') { h[:bookmarks] = true }
   end
@@ -68,7 +73,9 @@ def convert(args)
   end
   pd.set_page_footer(opts[:footer], 30, '1+') if opts[:footer]
   pd.generate_bookmarks_from_headings(true) if opts[:bookmarks]
+  pd.enable_javascript if opts[:javascript]
   pd.read_html(input)
+  pd.javascript_messages.each { |m| warn m } if opts[:javascript]
   case format
   when 'pdf' then pd.write_pdf(output, spec: opts[:spec])
   when 'docx' then pd.write_docx(output)
@@ -100,6 +107,8 @@ def main(argv)
       o.on('--home DIR') { |v| h[:home] = v }
       o.on('--force') { h[:force] = true }
       o.on('--no-bouncycastle') { h[:bouncycastle] = false }
+      o.on('--rhino') { h[:rhino] = true unless h[:rhino] == false } # (--no-rhino wins)
+      o.on('--no-rhino') { h[:rhino] = false }
     end
     puts Pd4ml::Installer.install(rest.first || 'latest', **opts)
   when 'list'
@@ -130,7 +139,7 @@ def main(argv)
   end
   0
 rescue Pd4ml::BridgeError, Pd4ml::InstallError, Pd4ml::JavaError, ArgumentError, OptionParser::ParseError,
-       SystemCallError => e
+       SystemCallError, RuntimeError => e
   warn "pd4ml: #{e.message}"
   1
 end

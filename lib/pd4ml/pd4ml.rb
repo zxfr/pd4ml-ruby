@@ -8,6 +8,8 @@ module Pd4ml
   # a binary String, or written to a path or IO), render_as_images and monitor_progress_with (a block);
   # read_eml/read_mht (e-mail messages, saved web pages) as read_html. get_document and layout (the
   # DOM API, v42 engine) return com.pd4ml.dom objects, whose lists come back as Ruby Arrays.
+  # enable_javascript runs the scripts of the document (javascript_messages: what they logged);
+  # engine: 'chrome' takes the layout of a browser (engine_available?('chrome') tells whether it can).
   #
   #   pd = Pd4ml::PD4ML.new
   #   pd.set_page_size(Pd4ml::PageSize::A4)
@@ -30,17 +32,26 @@ module Pd4ml
       end
 
       def java_class = Java.type('com.pd4ml.PD4ML')
+
+      # The chrome layout engine: ends the browsers its driver keeps running between documents
+      # (they are used again by the next documents, and end with the bridge or after a time
+      # without work). Nothing to do with a PD4ML build before 4.2.1, which starts none.
+      def shutdown_browser_engine
+        java_class.call_java('shutdownBrowserEngine') if java_class.respond_to?(:shutdownBrowserEngine)
+        nil
+      end
+      alias shutdownBrowserEngine shutdown_browser_engine
     end
 
     # The Java object (com.pd4ml.PD4ML).
     attr_reader :java
-    # The layout engine chosen ('v42', 'v40'), or nil for the build's own.
+    # The layout engine chosen ('v42', 'v40', 'chrome'), or nil for the build's own.
     attr_reader :engine
 
     # license: a license serial number or license file URL (default: pd4ml.lic on the classpath
     # or in the working directory, else evaluation mode); html_width: the width in pixels the
-    # HTML is laid out in; engine: 'v42', 'v40' (or :v42, a LayoutEngine), default v42 where the
-    # build has layout engines, else the build's own; false: the Java default.
+    # HTML is laid out in; engine: 'v42', 'v40', 'chrome' (or :v42, a LayoutEngine), default v42
+    # where the build has layout engines, else the build's own; false: the Java default.
     def initialize(license: nil, html_width: nil, engine: nil)
       args = [license, html_width].compact
       @java = Bridge.get.new_object('com.pd4ml.PD4ML', args)
@@ -70,14 +81,17 @@ module Pd4ml
 
     # ------------------------------------------------------------------------- layout engine
 
-    # Chooses the layout engine ('v42', 'v40', a LayoutEngine), optionally with the HTML width
-    # and engine parameters (a Hash).
+    # Chooses the layout engine ('v42', 'v40', 'chrome', a LayoutEngine), optionally with the HTML
+    # width and engine parameters (a Hash). 'chrome' (PD4ML 4.2.1 or newer) is the layout of a
+    # Chrome, Chromium or Edge on the machine, rendered by the v42 engine: it needs the browser
+    # driver jar (pd4ml-chrome) on the classpath, and raises a JavaError
+    # (java.lang.IllegalStateException) without it or without a browser - see engine_available?.
     def use_html_renderer(engine = DEFAULT_ENGINE, html_width: nil, params: nil)
       unless Pd4ml.layout_engines?
         raise "PD4ML #{Pd4ml.version} has no layout engines to choose from (Constants.LayoutEngine is new in 4.2)"
       end
 
-      e = engine.is_a?(JavaObject) ? engine : Java.type('com.pd4ml.Constants$LayoutEngine').value_of(engine.to_s)
+      e = engine.is_a?(JavaObject) ? engine : layout_engine(engine)
       if params
         @java.useHtmlRenderer(e, html_width || -1, params.to_h { |k, v| [k.to_s, v.to_s] })
       elsif html_width
@@ -88,6 +102,49 @@ module Pd4ml
       @engine = e.enum_name
     end
     alias useHtmlRenderer use_html_renderer
+
+    # Whether a layout engine ('v42', 'v40', 'chrome', a LayoutEngine) can be used: v40 and v42
+    # with any build that has layout engines; chrome when the browser driver jar (pd4ml-chrome)
+    # is on the classpath and finds a Chrome, Chromium or Edge. False for an engine the PD4ML
+    # build does not know (chrome before 4.2.1).
+    def engine_available?(engine)
+      return false unless Pd4ml.layout_engines?
+
+      name = engine.is_a?(JavaObject) ? engine.enum_name : engine.to_s
+      begin
+        e = engine.is_a?(JavaObject) ? engine : Java.type('com.pd4ml.Constants$LayoutEngine').value_of(name)
+        Bridge.get.call(@java, 'isEngineAvailable', [e]) == true
+      rescue JavaError => error
+        # no such engine in this build, or a build before isEngineAvailable (4.2.1): v40 and v42
+        raise unless %w[java.lang.IllegalArgumentException java.lang.NoSuchMethodException].include?(error.java_class)
+
+        %w[v40 v42].include?(name)
+      end
+    end
+    alias isEngineAvailable engine_available?
+
+    # ---------------------------------------------------------------------------- JavaScript
+
+    # Switches the JavaScript of the document on (or off; it is off by default), before read_html:
+    # the scripts run once, after the document is read and before it is laid out. With the v42
+    # engine they run inside PD4ML on Mozilla Rhino, whose jar (org.mozilla:rhino 1.7.14 or later)
+    # has to be on the classpath - without it no script runs and javascript_messages says so;
+    # with the chrome engine the browser runs them. PD4ML 4.2.1 or newer; a feature of the DMS and
+    # UA editions (it can be tried without a license).
+    def enable_javascript(enable = true)
+      since('4.2.1', 'enable_javascript') { Bridge.get.call(@java, 'enableJavaScript', [enable ? true : false]) }
+      nil
+    end
+    alias enable_java_script enable_javascript
+    alias enableJavaScript enable_javascript
+
+    # What the scripts of the document read last printed with console.log(), and their errors, in
+    # order: an Array of Strings, empty when no script ran (see enable_javascript).
+    def javascript_messages
+      since('4.2.1', 'javascript_messages') { Array(Java.to_ruby(Bridge.get.call(@java, 'getJavaScriptMessages', []))) }
+    end
+    alias get_java_script_messages javascript_messages
+    alias getJavaScriptMessages javascript_messages
 
     # --------------------------------------------------------------------------------- input
 
@@ -141,7 +198,8 @@ module Pd4ml
 
     # Writes the PDF: to `target` (a path or an IO), or returned as a binary String. spec: a
     # PdfSpec (PdfSpec::PDFA_2B), one of its keywords ('pdf/a-2b', see PdfSpec.list_keywords),
-    # or 'PDF'/'PDFA'/'PDFUA'.
+    # or 'PDF'/'PDFA'/'PDFUA'; for print exchange PdfSpec::PDFX_4, PDFX_3, PDFX_1A, 'pdf/x-4' or
+    # 'PDFX'/'PDFX3'/'PDFX1A' (PD4ML 4.3.0 or newer, UA edition).
     def write_pdf(target = nil, spec: nil)
       s = Pd4ml.pdf_spec(spec)
       outs = []
@@ -219,6 +277,26 @@ module Pd4ml
     alias monitorProgressWith monitor_progress_with
 
     private
+
+    # The LayoutEngine of a name; for 'chrome' with a build that has none, an error that names
+    # the PD4ML version needed.
+    def layout_engine(name)
+      Java.type('com.pd4ml.Constants$LayoutEngine').value_of(name.to_s)
+    rescue JavaError => e
+      raise unless e.java_class == 'java.lang.IllegalArgumentException' && name.to_s == 'chrome'
+
+      raise Pd4ml.needs('the chrome layout engine', '4.2.1')
+    end
+
+    # Runs the block; a Java method the PD4ML build does not have yet is an error that names the
+    # version needed.
+    def since(version, feature)
+      yield
+    rescue JavaError => e
+      raise unless e.java_class == 'java.lang.NoSuchMethodException'
+
+      raise Pd4ml.needs(feature, version)
+    end
 
     def read_mime(method, source)
       arg = if location?(source)

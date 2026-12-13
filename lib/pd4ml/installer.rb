@@ -13,6 +13,7 @@ module Pd4ml
   #                                    until there is one, the most recent 4.2.x snapshot
   #   pd4ml install --snapshots        the most recent 4.* build, snapshots included
   #   pd4ml install 4.1.2              an exact version
+  #   pd4ml install --rhino            with Mozilla Rhino, for JavaScript in documents
   #
   # or Pd4ml.install from code. The jar is stored in the user's cache directory (PD4ML_HOME to
   # choose another) with the Bouncy Castle jars PD4ML needs for encryption and signing, every
@@ -25,6 +26,9 @@ module Pd4ml
     # The Bouncy Castle version PD4ML is built against (https://pd4ml.com/docs/#2.-obtaining-pd4ml).
     BOUNCYCASTLE_VERSION = '1.84'
     BOUNCYCASTLE = %w[bcprov-jdk18on bcpkix-jdk18on bcutil-jdk18on].freeze
+    # The Mozilla Rhino version install(rhino: true) downloads: PD4ML runs the JavaScript of
+    # documents on it (1.7.14 or later).
+    RHINO_VERSION = '1.7.15'
     MANIFEST = 'installed.json'
     VERSION_PATTERN = /\A(\d+)\.(\d+)\.(\d+)(?:fx(\d+)(?:a(\d+))?)?(-jakarta)?(-SNAPSHOT)?\z/
     # The oldest PD4ML a plain install takes: the gem's PD4ML 4.2 API (read_eml/read_mht,
@@ -95,10 +99,14 @@ module Pd4ml
     # Downloads a PD4ML build (unless already there) and makes it the default one; returns the
     # jar's path. version: 'latest' (default_version: the most recent release from MINIMUM_VERSION
     # on, else the most recent 4.2.x snapshot; with snapshots: true, the most recent 4.* build) or
-    # an exact one such as '4.1.2' or '4.0.23fx2'.
+    # an exact one such as '4.1.2' or '4.0.23fx2'. rhino: true also downloads Mozilla Rhino (from
+    # Maven Central), which PD4ML 4.2.1 and later runs the JavaScript of documents on; it goes
+    # first on the classpath. Not said (nil), Rhino stays if the build installed there before had
+    # it; false leaves it out.
     def install(version = 'latest', snapshots: false, jakarta: false, repository: REPOSITORY, home: nil,
-                force: false, quiet: false, bouncycastle: true)
+                force: false, quiet: false, bouncycastle: true, rhino: nil)
       home ||= default_home
+      rhino = Array(read_manifest(home)['libs']).any? { |l| File.basename(l).start_with?('rhino-') } if rhino.nil?
       if version == 'latest'
         versions = available_versions(repository)
         version = if snapshots
@@ -111,6 +119,11 @@ module Pd4ml
       jar = File.join(home, name)
       download("#{repository}/#{GROUP_PATH}/#{version}/#{name}", jar, force, quiet)
       libs = []
+      if rhino
+        lib = "rhino-#{RHINO_VERSION}.jar"
+        download("#{CENTRAL}/org/mozilla/rhino/#{RHINO_VERSION}/#{lib}", File.join(home, 'lib', lib), force, quiet)
+        libs << "lib/#{lib}"
+      end
       if bouncycastle
         BOUNCYCASTLE.each do |artifact|
           lib = "#{artifact}-#{BOUNCYCASTLE_VERSION}.jar"

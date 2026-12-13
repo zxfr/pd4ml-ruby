@@ -5,7 +5,8 @@ module Pd4ml
   # demo_mode? -> isDemoMode. Names without underscores (Java names) pass through.
   module Naming
     @methods = {}
-    @lock = Mutex.new
+    # (a Monitor: a progress block that calls Java comes here again while a class is described)
+    @lock = Monitor.new
 
     module_function
 
